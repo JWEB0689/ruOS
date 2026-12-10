@@ -1,9 +1,9 @@
 SHELL := /bin/bash
 VERSION := 0.7.0
 CRATES := ruvultra-mcp ruvultra-profile
-CRATE_BASE := /home/ruvultra/projects/ruvultra-cognitum/crates
-OUTDIR := /home/ruvultra/projects/ruVultra-linux/out
-SCRIPTS := /home/ruvultra/projects/ruVultra-linux/scripts
+CRATE_BASE := crates
+OUTDIR := out
+SCRIPTS := scripts
 
 .PHONY: all amd64 arm64 deb deb-amd64 deb-arm64 deb-brain deb-embedder clean test-docker test-arm64 release
 
@@ -12,21 +12,29 @@ all: amd64 arm64
 amd64:
 	@mkdir -p $(OUTDIR)/amd64
 	@for crate in $(CRATES); do \
-		echo "==> Building $$crate (amd64, native)"; \
-		cd $(CRATE_BASE)/$$crate && \
-		RUSTFLAGS="-C target-cpu=native" cargo build --release && \
-		cp target/release/$$crate $(OUTDIR)/amd64/ && \
-		echo "    -> $(OUTDIR)/amd64/$$crate ($$(stat --printf='%s' $(OUTDIR)/amd64/$$crate) bytes)"; \
+		if [ -d $(CRATE_BASE)/$$crate ]; then \
+			echo "==> Building $$crate (amd64, native)"; \
+			cd $(CRATE_BASE)/$$crate && \
+			RUSTFLAGS="-C target-cpu=native" cargo build --release && \
+			cp target/release/$$crate ../../$(OUTDIR)/amd64/ && \
+			echo "    -> $(OUTDIR)/amd64/$$crate ($$(stat --printf='%s' ../../$(OUTDIR)/amd64/$$crate) bytes)"; \
+		else \
+			echo "==> Skipping $$crate (not in repo)"; \
+		fi; \
 	done
 
 arm64:
 	@mkdir -p $(OUTDIR)/arm64
 	@for crate in $(CRATES); do \
-		echo "==> Building $$crate (arm64, cross)"; \
-		cd $(CRATE_BASE)/$$crate && \
-		RUSTFLAGS="" CROSS_CONFIG="" cross build --release --target aarch64-unknown-linux-gnu && \
-		cp target/aarch64-unknown-linux-gnu/release/$$crate $(OUTDIR)/arm64/ && \
-		echo "    -> $(OUTDIR)/arm64/$$crate"; \
+		if [ -d $(CRATE_BASE)/$$crate ]; then \
+			echo "==> Building $$crate (arm64, cross)"; \
+			cd $(CRATE_BASE)/$$crate && \
+			RUSTFLAGS="" CROSS_CONFIG="" cross build --release --target aarch64-unknown-linux-gnu && \
+			cp target/aarch64-unknown-linux-gnu/release/$$crate ../../$(OUTDIR)/arm64/ && \
+			echo "    -> $(OUTDIR)/arm64/$$crate"; \
+		else \
+			echo "==> Skipping $$crate (not in repo)"; \
+		fi; \
 	done
 
 deb-amd64: amd64
